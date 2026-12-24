@@ -240,7 +240,7 @@ const JUICY={avokado:1,kivi_oval:1,limon_oval:1,vinograd:1,dynya_oval:1,arbuz_po
 const SOB={"pech6":"Шесть треугольников — целое шестиугольное печенье!","shokolad_pop":"Два квадрата — целая прямоугольная шоколадка!","pechenie_vdol":"Два прямоугольника — целое квадратное печенье!","pechenie_diag":"Два треугольника — целое квадратное печенье!","apelsin": "Два полукруга — целый круглый апельсин!", "syr": "Три треугольника — целый треугольный сыр!", "konfeta": "Четыре треугольника — целая квадратная конфета!", "shokolad": "Два прямоугольника — целая прямоугольная шоколадка!", "soty": "Шесть треугольников — целые шестиугольные соты!", "pechenie": "Четыре квадрата — целое квадратное печенье!", "tort": "Четыре четвертинки — целый круглый торт!", "zmei": "Четыре треугольника — целый воздушный змей!", "pirog": "Три кусочка — целый круглый пирог!", "shokolad2": "Четыре прямоугольника — целая шоколадка!", "picca": "Восемь кусочков — целая круглая пицца!"};LV.forEach(l=>l.sob=l.sob||SOB[l.key]);
 const BASIC=['apelsin','pechenie_vdol','pechenie_diag','syr','konfeta','shokolad','shokolad_pop','pech6'];   // делим: откуда берутся фигуры; части = углы
 const FORMA_GROUPS=[['apelsin','arbuz_krug','pomidor','pechenie_krug','myach','yabloko','apelsin_srez','tort','pirog','picca','persik','sliva','limon_krug','kivi_krug','podsolnuh','ogurec_krug','mandarin','morkov_krug','banan_krug','tykva','kokos','luk_krug','svekla','rediska','karavay','blin','yaichnica','tarelka','sup','velo_red','velo_blue'],['pechenie','konfeta','syr_kv','salfetka','platok','podushka','hleb_kv','okno','podarok','kubik','kniga_kv','shahmaty','domik_okno'],['arbuz','syr','salfetka_tri','buterbrod_tri','picca_kus','nachos','znak_tri','krysha','domik_krysha'],['shokolad','shokolad_b','buhanka','telefon','dver','podarok_pr','shokolad_r','hlebec','maslo','sok','kirpich','kniga','penal','konvert','kovrik','polotence','penal2','okno_scena','domik_dver'],['soty_scena','pechenie_6','gayka','podarok_6','karandash_srez','plitka_6'],['pryanik_romb','zmei','znak_romb','vafla_romb','sviter_romb','karta_romb','zerkalo_romb','pahlava_romb','brelok_romb','sviter_scena','plitka_scena'],['yaico_oval','limon_oval','kartoshka','fasol','vinograd','dynya_oval','avokado','kivi_oval','regbi','zerkalo_oval'],['veer','shlyapka','arbuz_polu','raduga','polukrug_pechenie','polukrug_picca'],['zvezda','zvezda_pechenie','zvezda_karambola','zvezda_elka','badyan','nakleyka_zvezda'],['serdce_pechenie','serdce_podushka','serdce_klubnika','sharik_serdce','kamen_serdce'],['vedro','gorshok','abazhur','stakan','popkorn','sumka']];
-const STAGES=[{mode:'forma',set:['apelsin','pechenie','arbuz','shokolad','pech6','pryanik_romb']},{mode:'smash',set:BASIC},{mode:'build',set:BASIC},{mode:'build',set:['pechenie','tort','zmei','pirog','shokolad2','picca']},{mode:'build',set:['sost_pechenie_diag','sost_pechenie_vdol','sost_konfeta']},{mode:'build',set:['domik','gribok','yolka']},{mode:'build',set:['cyplenok','solnyshko','mashinka']}];
+const STAGES=[{mode:'forma',groups:[0,1,2],first:['apelsin','pechenie','syr']},{mode:'smash',set:BASIC},{mode:'build',set:BASIC},{mode:'forma',groups:[0,1,2,3,6,7]},{mode:'build',set:['pechenie','tort','zmei','pirog','shokolad2','picca']},{mode:'forma'},{mode:'build',set:['sost_pechenie_diag','sost_pechenie_vdol','sost_konfeta']},{mode:'build',set:['domik','gribok','yolka']},{mode:'build',set:['cyplenok','solnyshko','mashinka']}];
 const ROUNDS=2;
 let stage=0;try{stage=Math.min(STAGES.length-1,+localStorage.getItem('figurki_stage')||0);}catch(_){}
 let plan=[],pi=0;
@@ -252,7 +252,7 @@ const isBuild=()=>STAGES[stage].mode==='build';
 function makePlan(){const st=STAGES[stage];plan=[];
  if(isBuild()){const todo=st.set.filter(k=>!MAST[k]);plan=todo.length?st.set.filter(k=>!MAST[k]).concat([]):st.set.slice();
    if(todo.length<st.set.length&&todo.length)plan=shuffle(todo);}   // повторяем только то, что ещё не получилось уверенно
- else if(st.mode==='forma'){for(let r=0;r<ROUNDS;r++){const one=FORMA_GROUPS.map(g=>g[Math.random()*g.length|0]);plan.push(...(r?shuffle(one):one));}}   // каждый круг — другие предметы той же формы
+ else if(st.mode==='forma'){const gs=(st.groups||FORMA_GROUPS.map((_,i)=>i)).map(i=>FORMA_GROUPS[i]);for(let r=0;r<ROUNDS;r++){const one=(r===0&&st.first)?st.first.slice():gs.map(g=>g[Math.random()*g.length|0]);plan.push(...(r?shuffle(one):one));}}   // начало простое: круг, квадрат, треугольник   // каждый круг — другие предметы той же формы
  else for(let r=0;r<ROUNDS;r++)plan.push(...(r?shuffle(st.set):st.set));
  pi=0;}
 function setStage(n){stage=n;try{localStorage.setItem('figurki_stage',n);}catch(_){}makePlan();}
@@ -284,7 +284,8 @@ function next(g){if(g!==gen)return;if(MUTE){Q=[];busy=false;return;}if(!Q.length
   const doSpeak=()=>{if(g!==gen)return;try{speechSynthesis.resume();}catch(_){}speechSynthesis.speak(u);wd=setTimeout(go,1500+text.length*110);};
   const dt=performance.now()-lastCancel;if(dt<200)setTimeout(doSpeak,200-dt);else doSpeak();};   /* браузер «глотает» фразу, если сказать её сразу после отмены — ждём чуть-чуть */   /* сторож: если телефон «завис» и не сказал конец — идём дальше */
  if(noFile[LANG+key]||!(LANG==='en'?EN[key]:ZVUK.has(key))||!ac())return tts();
- getBuf(key).then(buf=>{if(g!==gen||MUTE)return;const src=AC.createBufferSource();src.buffer=buf;src.connect(OUT());src.onended=go;src.start();cur={pause:()=>{try{src.stop();}catch(_){}}};wd=setTimeout(go,buf.duration*1000+1200);})
+ wd=setTimeout(go,7000);   /* сторож: файл голоса не пришёл — не зависаем */
+ getBuf(key).then(buf=>{if(g!==gen||MUTE)return;clearTimeout(wd);const src=AC.createBufferSource();src.buffer=buf;src.connect(OUT());src.onended=go;src.start();cur={pause:()=>{try{src.stop();}catch(_){}}};wd=setTimeout(go,buf.duration*1000+1200);})
   .catch(()=>{noFile[LANG+key]=1;if(g===gen)tts();});return;   /* записанный голос: играет как «мяу», работает везде */   /* нет записи — сразу голос телефона (без паузы и без зависания) */
  const a=new Audio('zvuk/'+key+'.mp3');cur=a;a.onended=go;a.onerror=()=>{noFile[key]=1;if(g===gen)tts();};a.play().catch(()=>{noFile[key]=1;if(g===gen)tts();});}
 
@@ -509,26 +510,31 @@ let PANEL_IC=[];const LIT={};
 const UI={open:false,drag:false};const TR=(ru,en)=>LANG==='en'?en:ru;
 // ---------- переносные кнопки: звук (справа сверху), настройки (слева внизу), язык (справа внизу); волшебная шляпа внизу по центру прячет их ----------
 const BR=()=>Math.max(20,Math.min(W,H)*.05);
-const BDEF={spk:()=>[W-BR()-12,BR()+12],gear:()=>[BR()+12,H-BR()-12],lang:()=>[W-BR()-12,H-BR()-12]};
+const BDEF={spk:()=>[W-BR()-12,BR()+12],gear:()=>[BR()+12,H-BR()-12],lang:()=>[W-BR()-12,H-BR()-12],rst:()=>[3*BR()+26,H-BR()-12]};
+const BIDS=['spk','gear','lang','rst'];const RST_HOLD=1500;
+function doRestart(){MAST={};saveM();setStage(0);flashTxt=TR('Сначала!','From the start!');stageFlash=performance.now();tone(880,.25,'sine',.15,1.5);const b=bpos('rst');sparkle(b.x,b.y,14);start();}
 if(!ST.pos)ST.pos={};if(!ST.hid)ST.hid={};
 function bpos(id){const r=BR(),p=ST.pos[id];let x,y;if(p){x=p[0]*W;y=p[1]*H;}else[x,y]=BDEF[id]();return{x:Math.max(r+4,Math.min(W-r-4,x)),y:Math.max(r+4,Math.min(H-r-4,y)),r};}
 function hatBox(){const w=Math.max(46,Math.min(W,H)*.128),h=w*217/256;const L=BDEF.lang();let cx=L[0]-BR()-14-w/2,cy=L[1];if(UI.bd&&UI.bd.id==='hat'&&UI.bd.moved){cx=UI.bd.x;cy=UI.bd.y;}else if(ST.pos.hat2){cx=ST.pos.hat2[0]*W;cy=ST.pos.hat2[1]*H;}cx=Math.max(w/2+4,Math.min(W-w/2-4,cx));cy=Math.max(h/2+4,Math.min(H-h/2-4,cy));return{x:cx-w/2,y:cy-h/2,w,h};}
 let HAT=null;{const im=new Image();im.onload=()=>HAT=im;im.src=U('kartinki/shlyapa.png');}
 const BT={};   // анимация: когда показалась / спряталась
 function btnDown(e,x,y){const hb=hatBox();
- for(const id of ['spk','gear','lang']){if(ST.hid[id])continue;const b=bpos(id);if(Math.hypot(x-b.x,y-b.y)<b.r+8){UI.bd={id,sx:x,sy:y,moved:false,pid:e.pointerId};return true;}}
+ for(const id of BIDS){if(ST.hid[id])continue;const b=bpos(id);if(Math.hypot(x-b.x,y-b.y)<b.r+8){UI.bd={id,sx:x,sy:y,moved:false,pid:e.pointerId,t0:performance.now()};return true;}}
  if(x>hb.x&&x<hb.x+hb.w&&y>hb.y&&y<hb.y+hb.h&&!(phase==='scatter'&&hit(x,y))){UI.bd={id:'hat',sx:x,sy:y,moved:false,pid:e.pointerId};return true;}
  return false;}
 function btnMove(x,y){const d=UI.bd;if(!d)return false;if(!d.moved&&Math.hypot(x-d.sx,y-d.sy)>10)d.moved=true;if(d.moved){d.x=x;d.y=y;}return true;}
 function btnUp(x,y){const d=UI.bd;UI.bd=null;if(!d)return false;const now=performance.now();
  if(d.id==='hat'&&d.moved){UI.bd=d;const hb=hatBox();UI.bd=null;ST.pos.hat2=[(hb.x+hb.w/2)/W,(hb.y+hb.h/2)/H];saveST();tone(660,.1,'sine',.12,1);return true;}
- if(d.id==='hat'){const any=['spk','gear','lang'].some(i=>ST.hid[i]);['spk','gear','lang'].forEach(i=>{ST.hid[i]=!any;BT[i]=now;});saveST();tone(any?880:520,.18,'sine',.15,any?1.5:.6);sparkle(hatBox().x+hatBox().w/2,hatBox().y+10,12);return true;}
+ if(d.id==='hat'){const any=BIDS.some(i=>ST.hid[i]);BIDS.forEach(i=>{ST.hid[i]=!any;BT[i]=now;});saveST();tone(any?880:520,.18,'sine',.15,any?1.5:.6);sparkle(hatBox().x+hatBox().w/2,hatBox().y+10,12);return true;}
+ if(d.id==='rst'&&!d.moved){if(!d.done){flashTxt=TR('Держи пальцем','Hold your finger');stageFlash=now;tone(520,.12);}return true;}   // сброс только если держать — малыш случайно не сбросит
  if(!d.moved){btnTap(d.id);return true;}
  const hb=hatBox();if(x>hb.x-10&&x<hb.x+hb.w+10&&y>hb.y-20&&y<hb.y+hb.h+10){ST.hid[d.id]=true;BT[d.id]=now;tone(520,.15,'sine',.15,.6);sparkle(hb.x+hb.w/2,hb.y+10,8);}   // бросил в шляпу — спряталась
  else ST.pos[d.id]=[x/W,y/H];saveST();return true;}
 function btnTap(id){if(id==='spk'){ST.on=!ST.on;if(ST.on&&ST.vol<.05)ST.vol=.8;saveST();if(!ST.on){try{speechSynthesis.cancel();}catch(_){}}else tone(660,.12);}
  else if(id==='gear')UI.open=true;
  else if(id==='lang'){LANG=LANG==='ru'?'en':'ru';try{localStorage.setItem('figurki_lang',LANG);}catch(_){}flashTxt=LANG==='ru'?'Русский':'English';stageFlash=performance.now();tone(740,.2);start();}}
+function drawRst(b){const k=b.r/20;ctx.save();ctx.translate(b.x,b.y);ctx.strokeStyle='#6b5a48';ctx.fillStyle='#6b5a48';ctx.lineWidth=3.2*k;ctx.lineCap='round';ctx.beginPath();ctx.arc(0,0,9*k,-Math.PI*.35,Math.PI*1.45);ctx.stroke();
+ const a=-Math.PI*.35,ex=Math.cos(a)*9*k,ey=Math.sin(a)*9*k;ctx.beginPath();ctx.moveTo(ex+6*k,ey-1*k);ctx.lineTo(ex-1.5*k,ey-6*k);ctx.lineTo(ex-1*k,ey+3.5*k);ctx.closePath();ctx.fill();ctx.restore();}
 function sbtns(){return{spk:bpos('spk'),gear:bpos('gear')};}
 function btnBg(b){ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,7);ctx.fillStyle='rgba(255,255,255,.9)';ctx.fill();ctx.strokeStyle='rgba(120,100,80,.35)';ctx.lineWidth=2;ctx.stroke();}
 function drawSpeaker(b,on){const k=b.r/20;ctx.save();ctx.translate(b.x-2*k,b.y);ctx.fillStyle='#6b5a48';ctx.beginPath();ctx.moveTo(-9*k,-4*k);ctx.lineTo(-4*k,-4*k);ctx.lineTo(2*k,-10*k);ctx.lineTo(2*k,10*k);ctx.lineTo(-4*k,4*k);ctx.lineTo(-9*k,4*k);ctx.closePath();ctx.fill();
@@ -559,11 +565,11 @@ function pill(x,y,w,h,txt,on,dis){ctx.beginPath();ctx.roundRect?ctx.roundRect(x,
 function uiRows(){const P=panelBox(),pad=22,top=P.y+58,row=(P.h-58-14)/6.4,bh=Math.min(46,row*.62),gy=top+row*3.55,gw=P.w-2*pad,c=Math.min(gw/5,(P.y+P.h-12-gy)/3);return{P,pad,sl:{x:P.x+pad+34,y:top+row*.35,w:P.w-2*pad-34},vo:top+row*.85,la:top+row*1.95,fl:top+row*3.2,bh,g:{x:P.x+pad+(gw-c*5)/2,y:gy,c}};}
 function drawUI(now){const hb=hatBox();
  if(HAT){ctx.save();const bob=Math.sin(now/700)*2;ctx.shadowColor='rgba(60,40,20,.3)';ctx.shadowBlur=8;ctx.shadowOffsetY=3;ctx.drawImage(HAT,hb.x,hb.y+bob,hb.w,hb.h);ctx.restore();}
- ['spk','gear','lang'].forEach(id=>{const t=Math.min(1,(now-(BT[id]||0))/300);let b=bpos(id);if(UI.bd&&UI.bd.id===id&&UI.bd.moved)b={x:UI.bd.x,y:UI.bd.y,r:b.r*1.15};
+ BIDS.forEach(id=>{const t=Math.min(1,(now-(BT[id]||0))/300);let b=bpos(id);if(UI.bd&&UI.bd.id===id&&UI.bd.moved)b={x:UI.bd.x,y:UI.bd.y,r:b.r*1.15};
   const hx=hb.x+hb.w/2,hy=hb.y+hb.h*.3;let k=1,x=b.x,y=b.y;
   if(ST.hid[id]){if(t>=1)return;k=1-t;x=b.x+(hx-b.x)*t;y=b.y+(hy-b.y)*t;}else if(t<1){k=t;x=hx+(b.x-hx)*t;y=hy+(b.y-hy)*t;}   // летят в шляпу / из шляпы
   const bb={x,y,r:b.r*k};if(bb.r<1)return;ctx.save();btnBg(bb);
-  if(id==='spk')drawSpeaker(bb,ST.on);else if(id==='gear')drawGear(bb);else{ctx.fillStyle='#6b5a48';ctx.font=`bold ${Math.round(bb.r*.75)}px "Arial Rounded MT Bold",Arial,sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(LANG==='ru'?'RU':'EN',bb.x,bb.y+1);}
+  if(id==='spk')drawSpeaker(bb,ST.on);else if(id==='gear')drawGear(bb);else if(id==='rst'){drawRst(bb);const d=UI.bd;if(d&&d.id==='rst'&&!d.moved&&!d.done){const p=Math.min(1,(now-d.t0)/RST_HOLD);ctx.beginPath();ctx.arc(bb.x,bb.y,bb.r-3,-Math.PI/2,-Math.PI/2+p*Math.PI*2);ctx.strokeStyle='#ff7a1a';ctx.lineWidth=5;ctx.stroke();if(p>=1){d.done=true;doRestart();}}}else{ctx.fillStyle='#6b5a48';ctx.font=`bold ${Math.round(bb.r*.75)}px "Arial Rounded MT Bold",Arial,sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(LANG==='ru'?'RU':'EN',bb.x,bb.y+1);}
   ctx.restore();});
  if(!UI.open)return;const U=uiRows(),P=U.P;ctx.save();ctx.fillStyle='rgba(60,45,30,.35)';ctx.fillRect(0,0,W,H);
  ctx.beginPath();ctx.roundRect?ctx.roundRect(P.x,P.y,P.w,P.h,24):ctx.rect(P.x,P.y,P.w,P.h);ctx.fillStyle='#fffaf3';ctx.fill();
@@ -698,6 +704,5 @@ if('serviceWorker' in navigator&&/github\.io$|bbjg\.app$/.test(location.hostname
  }catch(e){window.PACK=null;}
  document.getElementById('ld').remove();const sc=document.createElement('script');sc.textContent=document.getElementById('game').textContent;document.body.appendChild(sc);})();
 </script>
-
 </body>
 </html>
