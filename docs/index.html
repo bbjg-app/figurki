@@ -20,7 +20,8 @@ canvas{display:block;width:100vw;height:100vh;touch-action:none}
 <canvas id="c"></canvas>
 <div id="ld" style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font:bold 28px Arial,sans-serif;color:#c07a3a;background:#fdf6ea">🍊 <span id="lp" style="margin-left:10px">0%</span></div>
 <script type="text/plain" id="game">
-const U=p=>(window.PACK&&window.PACK[p])||p;   // сайт: картинки из одного файла pack
+const U=p=>(window.PACK&&window.PACK[p])||p;
+{const _di=CanvasRenderingContext2D.prototype.drawImage;CanvasRenderingContext2D.prototype.drawImage=function(im,...a){if(im&&im.tagName==='IMG'&&(!im.complete||!im.naturalWidth))return;return _di.call(this,im,...a);};}   // битая картинка не роняет игру   // сайт: картинки из одного файла pack
 // ===== Фигурки v29 — ступени: 1 разбиваем, 2 разбиваем+собираем, 3 сложнее; живые куски, магнит =====
 // Свои картинки: папка kartinki/<key>.png ; свой голос: папка zvuk/<key>.mp3 (список — KARTINKI.md, GOLOS.md)
 {
@@ -255,7 +256,7 @@ function makePlan(){const st=STAGES[stage];plan=[];
  else if(st.mode==='forma'){const gs=(st.groups||FORMA_GROUPS.map((_,i)=>i)).map(i=>FORMA_GROUPS[i]);for(let r=0;r<ROUNDS;r++){const one=(r===0&&st.first)?st.first.slice():gs.map(g=>g[Math.random()*g.length|0]);plan.push(...(r?shuffle(one):one));}}   // начало простое: круг, квадрат, треугольник   // каждый круг — другие предметы той же формы
  else for(let r=0;r<ROUNDS;r++)plan.push(...(r?shuffle(st.set):st.set));
  pi=0;}
-function setStage(n){stage=n;try{localStorage.setItem('figurki_stage',n);}catch(_){}makePlan();}
+function setStage(n){stage=n;try{localStorage.setItem('figurki_stage',n);}catch(_){}makePlan();try{fonPrep();}catch(_){}}
 function nextLevel(){pi++;if(pi>=plan.length){
   if(isBuild()&&STAGES[stage].set.some(k=>!MAST[k])){makePlan();}           // ещё не всё уверенно — повторяем трудные
   else setStage(Math.min(stage+1,STAGES.length-1));}
@@ -544,11 +545,14 @@ function drawSpeaker(b,on){const k=b.r/20;ctx.save();ctx.translate(b.x-2*k,b.y);
 function drawGear(b){const k=b.r/20;ctx.save();ctx.translate(b.x,b.y);ctx.fillStyle='#6b5a48';for(let i=0;i<8;i++){ctx.save();ctx.rotate(i*Math.PI/4);ctx.fillRect(-2.6*k,-12*k,5.2*k,6*k);ctx.restore();}
  ctx.beginPath();ctx.arc(0,0,8.5*k,0,7);ctx.fill();ctx.beginPath();ctx.arc(0,0,3.5*k,0,7);ctx.fillStyle='#fff';ctx.fill();ctx.restore();}
 
-const FONS=[{id:'krem',col:'#fdf6ea'},{id:'golub',col:'#e8f2f8'},{id:'myata',col:'#e6f4ec'},{id:'roza',col:'#f9e9ec'},{id:'len'},{id:'kletka'},{id:'kletka_trava'},{id:'pesok'},{id:'trava'},{id:'kovrik'},{id:'voda1'},{id:'voda2'},{id:'luga1',vid:1},{id:'luga2',vid:1},{id:'nebo',vid:1}];
-if(!ST.fon)ST.fon='krem';
+const FONS=[{id:'auto'},{id:'krem',col:'#fdf6ea'},{id:'golub',col:'#e8f2f8'},{id:'myata',col:'#e6f4ec'},{id:'roza',col:'#f9e9ec'},{id:'len'},{id:'kletka'},{id:'kletka_trava'},{id:'pesok'},{id:'trava'},{id:'kovrik'},{id:'voda1'},{id:'voda2'},{id:'luga1',vid:1},{id:'luga2',vid:1},{id:'nebo',vid:1}];
+if(!ST.fon||ST.fon==='auto')ST.fon='kletka';
+// фон сам меняется по ступеням: сначала ярко (привлечь), потом спокойнее; если выбрать фон в настройках — он закреплён (ST.fonPin)
+const AUTO_FON=['kletka','luga1','kovrik','trava','voda1','pesok','luga2','len','krem'];
+const FROWS=Math.ceil(FONS.length/5);
 const FTH={},FIMG={};let FVID=null,FVID_ID=null;
-FONS.forEach(f=>{if(!f.col){const im=new Image();im.src=U('kartinki/fon/t_'+f.id+'.jpg');FTH[f.id]=im;}});
-function fonCur(){return FONS.find(f=>f.id===ST.fon)||FONS[0];}
+FONS.forEach(f=>{if(!f.col&&f.id!=='auto'){const im=new Image();im.src=U('kartinki/fon/t_'+f.id+'.jpg');FTH[f.id]=im;}});
+function fonCur(){const id=ST.fonPin?ST.fon:AUTO_FON[Math.min(stage,AUTO_FON.length-1)];return FONS.find(f=>f.id===id)||FONS[1];}
 function fonPrep(){const f=fonCur();
  if(f.vid){if(FVID_ID!==f.id){if(FVID){FVID.pause();FVID.removeAttribute('src');FVID.load();}
    const v=document.createElement('video');v.muted=true;v.loop=true;v.playsInline=true;v.setAttribute('playsinline','');v.setAttribute('muted','');v.preload='auto';v.src='kartinki/fon/'+f.id+'.mp4';FVID=v;FVID_ID=f.id;v.play().catch(()=>{});}}
@@ -558,11 +562,11 @@ function drawFon(){const f=fonCur();if(f.col)return;let src=null,iw=0,ih=0;
  if(f.vid){if(FVID&&FVID.readyState>=2){src=FVID;iw=FVID.videoWidth;ih=FVID.videoHeight;if(FVID.paused)FVID.play().catch(()=>{});}else{src=FTH[f.id];iw=ih=96;}}
  else{const im=FIMG[f.id];if(im&&im.complete&&im.naturalWidth){src=im;iw=im.naturalWidth;ih=im.naturalHeight;}else{src=FTH[f.id];iw=ih=96;}}
  if(!src||!iw)return;const k=Math.max(W/iw,H/ih);ctx.drawImage(src,(W-iw*k)/2,(H-ih*k)/2,iw*k,ih*k);
- ctx.fillStyle='rgba(255,250,242,.28)';ctx.fillRect(0,0,W,H);}
+ ctx.fillStyle='rgba(255,250,242,.18)';ctx.fillRect(0,0,W,H);}
 fonPrep();
 function panelBox(){const w=Math.min(W*.92,460),h=Math.min(H*.92,600);return{x:(W-w)/2,y:(H-h)/2,w,h};}
 function pill(x,y,w,h,txt,on,dis){ctx.beginPath();ctx.roundRect?ctx.roundRect(x,y,w,h,h/2):ctx.rect(x,y,w,h);ctx.fillStyle=on?'#ff8a2b':'#f1ebe2';ctx.fill();ctx.fillStyle=dis?'#b5aa9c':(on?'#fff':'#5c4c3c');ctx.font=`bold ${Math.round(h*.38)}px "Arial Rounded MT Bold",Arial,sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(txt,x+w/2,y+h/2+1);}
-function uiRows(){const P=panelBox(),pad=22,top=P.y+58,row=(P.h-58-14)/6.4,bh=Math.min(46,row*.62),gy=top+row*3.55,gw=P.w-2*pad,c=Math.min(gw/5,(P.y+P.h-12-gy)/3);return{P,pad,sl:{x:P.x+pad+34,y:top+row*.35,w:P.w-2*pad-34},vo:top+row*.85,la:top+row*1.95,fl:top+row*3.2,bh,g:{x:P.x+pad+(gw-c*5)/2,y:gy,c}};}
+function uiRows(){const P=panelBox(),pad=22,top=P.y+58,row=(P.h-58-14)/6.4,bh=Math.min(46,row*.62),gy=top+row*3.55,gw=P.w-2*pad,c=Math.min(gw/5,(P.y+P.h-12-gy)/FROWS);return{P,pad,sl:{x:P.x+pad+34,y:top+row*.35,w:P.w-2*pad-34},vo:top+row*.85,la:top+row*1.95,fl:top+row*3.2,bh,g:{x:P.x+pad+(gw-c*5)/2,y:gy,c}};}
 function drawUI(now){const hb=hatBox();
  if(HAT){ctx.save();const bob=Math.sin(now/700)*2;ctx.shadowColor='rgba(60,40,20,.3)';ctx.shadowBlur=8;ctx.shadowOffsetY=3;ctx.drawImage(HAT,hb.x,hb.y+bob,hb.w,hb.h);ctx.restore();}
  BIDS.forEach(id=>{const t=Math.min(1,(now-(BT[id]||0))/300);let b=bpos(id);if(UI.bd&&UI.bd.id===id&&UI.bd.moved)b={x:UI.bd.x,y:UI.bd.y,r:b.r*1.15};
@@ -584,8 +588,9 @@ function drawUI(now){const hb=hatBox();
  pill(P.x+U.pad,U.la,hw,U.bh,'Русский',LANG==='ru',false);pill(P.x+U.pad+hw+12,U.la,hw,U.bh,'English',LANG==='en',false);
  ctx.fillStyle='#5c4c3c';ctx.font='bold 20px "Arial Rounded MT Bold",Arial,sans-serif';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText(TR('Фон','Background'),P.x+U.pad,U.fl);
  const G=U.g;FONS.forEach((f,i)=>{const cx=G.x+(i%5+.5)*G.c,cy=G.y+(Math.floor(i/5)+.5)*G.c,r=G.c/2-5;ctx.save();ctx.beginPath();ctx.arc(cx,cy,r,0,7);ctx.closePath();
-  if(f.col){ctx.fillStyle=f.col;ctx.fill();}else{ctx.fillStyle='#eee';ctx.fill();const t=FTH[f.id];if(t&&t.complete&&t.naturalWidth){ctx.clip();ctx.drawImage(t,cx-r,cy-r,2*r,2*r);}}
-  ctx.restore();ctx.beginPath();ctx.arc(cx,cy,r,0,7);ctx.lineWidth=ST.fon===f.id?5:2;ctx.strokeStyle=ST.fon===f.id?'#ff8a2b':'#d9cdbf';ctx.stroke();
+  if(f.id==='auto'){const cols=['#7ec8e3','#9bd77a','#f7a8b8','#f5d36b'];cols.forEach((c,j)=>{ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,r,j*Math.PI/2,(j+1)*Math.PI/2);ctx.closePath();ctx.fillStyle=c;ctx.fill();});ctx.beginPath();ctx.arc(cx,cy,r*.62,0,7);ctx.fillStyle='#fff';ctx.fill();ctx.fillStyle='#5c4c3c';ctx.font=`bold ${Math.round(r*.42)}px Arial,sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(TR('Авто','Auto'),cx,cy+1);}
+  else if(f.col){ctx.fillStyle=f.col;ctx.fill();}else{ctx.fillStyle='#eee';ctx.fill();const t=FTH[f.id];if(t&&t.complete&&t.naturalWidth){ctx.clip();ctx.drawImage(t,cx-r,cy-r,2*r,2*r);}}
+  const sel=f.id==='auto'?!ST.fonPin:(ST.fonPin&&ST.fon===f.id);ctx.restore();ctx.beginPath();ctx.arc(cx,cy,r,0,7);ctx.lineWidth=sel?5:2;ctx.strokeStyle=sel?'#ff8a2b':'#d9cdbf';ctx.stroke();
   if(f.vid){ctx.beginPath();ctx.arc(cx+r*.68,cy+r*.68,r*.32,0,7);ctx.fillStyle='#fff';ctx.fill();ctx.fillStyle='#ff8a2b';ctx.beginPath();const q=r*.14;ctx.moveTo(cx+r*.68-q*.7,cy+r*.68-q);ctx.lineTo(cx+r*.68+q,cy+r*.68);ctx.lineTo(cx+r*.68-q*.7,cy+r*.68+q);ctx.fill();}});
  ctx.restore();}
 function setVolX(x){const sl=uiRows().sl;ST.vol=Math.max(0,Math.min(1,(x-sl.x)/sl.w));ST.on=ST.vol>0;saveST();}
@@ -594,7 +599,7 @@ function uiDown(x,y){const U=uiRows(),P=U.P,sl=U.sl;
  if(x<P.x||x>P.x+P.w||y<P.y||y>P.y+P.h||(x>P.x+P.w-56&&y<P.y+56)){UI.open=false;return;}
  if(Math.abs(y-sl.y)<28&&x>sl.x-20&&x<sl.x+sl.w+20){UI.drag=true;setVolX(x);return;}
  const hw=(P.w-2*U.pad-12)/2,left=x<P.x+U.pad+hw+6;
- {const G=U.g,gi=Math.floor((x-G.x)/G.c),gj=Math.floor((y-G.y)/G.c),idx=gj*5+gi;if(x>=G.x&&gi<5&&y>=G.y&&gj>=0&&gj<3&&FONS[idx]){ST.fon=FONS[idx].id;saveST();fonPrep();tone(660,.12);return;}}
+ {const G=U.g,gi=Math.floor((x-G.x)/G.c),gj=Math.floor((y-G.y)/G.c),idx=gj*5+gi;if(x>=G.x&&gi<5&&y>=G.y&&gj>=0&&gj<FROWS&&FONS[idx]){if(FONS[idx].id==='auto')ST.fonPin=false;else{ST.fon=FONS[idx].id;ST.fonPin=true;}saveST();fonPrep();tone(660,.12);return;}}
  if(y>U.vo&&y<U.vo+U.bh){if(left)ST.voice='f';else if(HAS_M[LANG])ST.voice='m';saveST();tone(660,.12);return;}
  if(y>U.la&&y<U.la+U.bh){setLang(left?'ru':'en');tone(660,.12);return;}}
 // кнопка языка справа внизу: видна всегда; держать ~1 с — переключить (кольцо заполняется)
@@ -649,7 +654,8 @@ function outline(l){if(l.out)return l.out;const all=[];l.parts.forEach(p=>p.forE
  return l.out=out;}
 function star(x,y,r){ctx.beginPath();for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,rr=i%2?r*.45:r;ctx.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr);}ctx.closePath();ctx.fill();}
 
-function frame(now){ctx.clearRect(0,0,W,H);drawFon();
+function frame(now){try{frame0(now);}catch(e){try{console.error(e);}catch(_){}requestAnimationFrame(frame);}}   // ошибка в кадре не останавливает игру
+function frame0(now){ctx.clearRect(0,0,W,H);drawFon();
  if(phase==='fall'){const t=Math.min(1,(now-ph0)/FALL),e=easeOut(t);const py=O.y;
   O.y=-R+(CY+R)*e;O.s=.3+.7*e;O.x=CX+Math.sin(t*7)*W*.06*(1-e);O.a=Math.sin(t*5)*.25*(1-e);
   if(t>=1)O.s=1+.035*Math.sin(now/380);
