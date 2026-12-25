@@ -300,7 +300,7 @@ addEventListener('resize',resize);
 function fitAngle(can,orig){if(can.length!==orig.length)return null;for(let d=0;d<360;d++){const t=d*Math.PI/180,c=Math.cos(t),sn=Math.sin(t);
   if(can.every(([x,y])=>{const X=x*c-y*sn,Y=x*sn+y*c;return orig.some(q=>Math.hypot(q[0]-X,q[1]-Y)<.03);}))return t;}return null;}
 const centered=poly=>{const c=cen(poly);return[c,poly.map(p=>[p[0]-c[0],p[1]-c[1]])];};
-function start(){lv=BY[plan[pi]];Object.keys(LIT).forEach(k=>delete LIT[k]);PANEL_IC=[];if(AC)['forma_','konec_','sobral_'].forEach(p=>{if(ZVUK.has(p+lv.key))getBuf(p+lv.key).catch(()=>{});});const used=[];
+function start(){SH=[];lv=BY[plan[pi]];Object.keys(LIT).forEach(k=>delete LIT[k]);PANEL_IC=[];if(AC)['forma_','konec_','sobral_'].forEach(p=>{if(ZVUK.has(p+lv.key))getBuf(p+lv.key).catch(()=>{});});const used=[];
  pieces=lv.parts.map((poly,i)=>{const[c,oc]=centered(poly);let can=oc,sc=c,oa=0;
   if(lv.tgt){for(let k=0;k<lv.tgt.length;k++){if(used[k])continue;const[tc,tcan]=centered(lv.tgt[k]);const t=fitAngle(tcan,oc);if(t!==null){used[k]=1;can=tcan;sc=tc;oa=t;break;}}}
   const col=lv.pcols?lv.pcols[i%lv.pcols.length]:shade(lv.col,[-.06,.16,.04,.24][i%4]);
@@ -318,7 +318,8 @@ const easeOut=t=>1-Math.pow(1-t,3),easeBack=t=>{const c=1.4;return 1+(c+1)*Math.
 function tween(p,to,dur,done,home){p.anim={f:{x:p.x,y:p.y,a:p.a,s:p.s},t:to,t0:performance.now(),dur,done,home};}
 const numOf=k=>NUM[k]||[String(k+1),String(k+1)];
 function sparkle(x,y,n,col){for(let i=0;i<n;i++){const a=Math.random()*6.283,v=1.5+Math.random()*3;parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,r:3+Math.random()*3,c:col||'#fff',life:.8,star:true});}}
-function burstFx(){boom();
+function burstFx(){boom();if(JUICY[lv.key])for(let i=0;i<45;i++){const a=Math.random()*6.283,v=2+Math.random()*7;parts.push({x:O.x+Math.cos(a)*R*O.s*.3,y:O.y+Math.sin(a)*R*O.s*.3,vx:Math.cos(a)*v,vy:Math.sin(a)*v-2.5,r:2+Math.random()*6,c:shade(lv.col,Math.random()*.4-.2),life:1.3,g:.25,drop:true});}   // брызги сока
+
  for(let i=0;i<70;i++){const a=Math.random()*6.283,v=3+Math.random()*7;parts.push({x:O.x,y:O.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,r:3+Math.random()*7,c:i%3?shade(lv.col,Math.random()*.5-.15):(i%2?'#fff':['#ff4d6d','#3fa9f5','#2ecc71','#ffd23f'][i%4]),life:1,star:i%4===0});}
  parts.push({ring:1,x:O.x,y:O.y,r:R*O.s,life:1});}
 function confetti(){for(let i=0;i<50;i++){const a=Math.random()*6.283,v=2+Math.random()*4;parts.push({x:CX,y:CY,vx:Math.cos(a)*v,vy:Math.sin(a)*v-1,r:4+Math.random()*7,c:['#ff9a1f','#3fa9f5','#2ecc71','#ff4d6d','#ffd23f','#7c5cf0'][i%6],life:1,star:i%3===0});}}
@@ -330,9 +331,38 @@ function catchIt(tx,ty){
  smash(tx,ty);phase='scatter';lastAct=performance.now();stat={t0:performance.now(),hint:false,miss:0};}     // ступень 2: тот же живой разлёт, куски остаются лежать на дне
 // ступень 1: тап — СРАЗУ распалось, показали, куски падают вниз; тапнул кусок — он задерживается и называется
 // ступень «Форма»: предмет лопается в крошки (или брызги сока), на его месте — силуэт формы, голос называет форму
+
+// ---------- сочный разлёт 2.5D: предмет раскалывается на настоящие куски картинки, они кувыркаются в воздухе ----------
+let SH=[];
+function makeShards(){SH=[];const img=lv.img,bb=lv.bb;const n=9+(Math.random()*4|0),big=1.9,c0=[(Math.random()-.5)*.25,(Math.random()-.5)*.25];
+ const ang=[];for(let i=0;i<n;i++)ang.push((i+.25+Math.random()*.5)/n*6.283);
+ const jag=ang.map(a=>{const r=.35+Math.random()*.4,o=(Math.random()-.5)*.25;return[c0[0]+Math.cos(a)*r-Math.sin(a)*o,c0[1]+Math.sin(a)*r+Math.cos(a)*o];});
+ const P=(a,r)=>[c0[0]+Math.cos(a)*r,c0[1]+Math.sin(a)*r];const ca=Math.cos(O.a),sa=Math.sin(O.a),k=R*O.s;
+ const ok=img&&img.complete&&img.naturalWidth&&bb;
+ for(let i=0;i<n;i++){const a0=ang[i],a1=ang[(i+1)%n]+(i===n-1?6.283:0),am=(a0+a1)/2;
+  const poly=[c0,jag[i],P(a0,big),P(am,big*1.05),P(a1,big),jag[(i+1)%n]];
+  // кусок картинки — заранее в маленький холст (обычный + тёмный силуэт для тени и объёма)
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;poly.forEach(([x,y])=>{x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y);});
+  if(ok){x0=Math.max(x0,bb[0]);y0=Math.max(y0,bb[1]);x1=Math.min(x1,bb[0]+bb[2]);y1=Math.min(y1,bb[1]+bb[3]);}else{x0=Math.max(x0,-1);y0=Math.max(y0,-1);x1=Math.min(x1,1);y1=Math.min(y1,1);}
+  if(x1<=x0||y1<=y0)continue;
+  const cw=Math.max(2,Math.ceil((x1-x0)*k)),chh=Math.max(2,Math.ceil((y1-y0)*k));
+  const cv1=document.createElement('canvas');cv1.width=cw;cv1.height=chh;const g=cv1.getContext('2d');g.scale(k,k);g.translate(-x0,-y0);g.beginPath();poly.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath();g.clip();
+  if(ok)g.drawImage(img,bb[0],bb[1],bb[2],bb[3]);else{g.fillStyle=lv.col;g.fillRect(-2,-2,4,4);}
+  const cv2=document.createElement('canvas');cv2.width=cw;cv2.height=chh;const g2=cv2.getContext('2d');g2.drawImage(cv1,0,0);g2.globalCompositeOperation='source-in';g2.fillStyle='#2a1a0a';g2.fillRect(0,0,cw,chh);
+  const cc=[(x0+x1)/2,(y0+y1)/2];
+  const wx=O.x+(cc[0]*ca-cc[1]*sa)*k,wy=O.y+(cc[0]*sa+cc[1]*ca)*k,dir=am+O.a,v=(4+Math.random()*5)*Math.max(.7,Math.min(1.4,R/120));
+  SH.push({c1:cv1,c2:cv2,w:cw,h:chh,x:wx,y:wy,vx:Math.cos(dir)*v,vy:Math.sin(dir)*v-3.5,a:0,va:(Math.random()-.5)*.22,tl:Math.random()*6,tv:(Math.random()<.5?-1:1)*(.1+Math.random()*.15),life:1.6,oa:O.a});}}
+function drawShards(){if(!SH.length)return;
+ SH.forEach(h=>{h.x+=h.vx;h.y+=h.vy;h.vx*=.99;h.vy+=.38;h.a+=h.va;h.tl+=h.tv;h.life-=.016;
+  const f=.25+.75*Math.abs(Math.cos(h.tl)),al=Math.max(0,Math.min(1,h.life/.6));if(al<=0)return;
+  const put=(c,dx,dy,a)=>{ctx.save();ctx.globalAlpha=a;ctx.translate(h.x+dx,h.y+dy);ctx.rotate(h.oa+h.a);ctx.scale(f,1);ctx.drawImage(c,-h.w/2,-h.h/2);ctx.restore();};
+  put(h.c2,5,9,al*.22);                 // тень под куском
+  put(h.c1,0,0,al);                     // сам кусок
+  if(f<.97)put(h.c2,0,0,al*(1-f)*.5);});   // боком — темнее (объём)
+ SH=SH.filter(h=>h.life>0&&h.y<H+R*3);}
 let ghost=null;
-function splat(){phase='splat';boom();const juicy=JUICY[lv.key];ghost={x:O.x,y:O.y,s:O.s,a:O.a,t:performance.now()};
- for(let i=0;i<110;i++){const a=Math.random()*6.283,v=1.5+Math.random()*(juicy?8:6);
+function splat(){phase='splat';boom();const juicy=JUICY[lv.key];ghost={x:O.x,y:O.y,s:O.s,a:O.a,t:performance.now()};makeShards();
+ for(let i=0;i<(juicy?70:45);i++){const a=Math.random()*6.283,v=1.5+Math.random()*(juicy?8:6);
   parts.push({x:O.x+Math.cos(a)*R*O.s*.5*Math.random(),y:O.y+Math.sin(a)*R*O.s*.5*Math.random(),vx:Math.cos(a)*v,vy:Math.sin(a)*v-2,
    r:juicy?2+Math.random()*7:2+Math.random()*5,c:shade(lv.col,Math.random()*.5-.25),life:1.4,g:.22,sq:!juicy&&i%2===0,drop:juicy});}
  parts.push({ring:1,x:O.x,y:O.y,r:R*O.s,life:1});
@@ -356,7 +386,8 @@ function smashTick(now){const build=STAGES[stage].mode==='build';if(!(phase==='s
  const live=p=>p.drop&&!p.home&&!p.anim;
  pieces.forEach(p=>{if(!live(p)||(drag&&drag.p===p))return;if(p.held){if(now-p.held<1600){p.y+=Math.sin((now-p.held)/120)*.4;return;}p.held=0;p.vy=0;}
   p.vx*=.985;p.vy+=named?.32:.06;                             // притяжение сразу; после названия — сильнее
-  p.x+=p.vx;p.y+=p.vy;p.a+=p.spin+p.vx*.0012;});
+  p.x+=p.vx;p.y+=p.vy;p.a+=p.spin+p.vx*.0012;
+  {const sp=Math.hypot(p.vx,p.vy);if(p.tl===undefined){p.tl=Math.random()*6;p.tv=(Math.random()<.5?-1:1)*(.12+Math.random()*.1);}p.tl+=p.tv*Math.min(1,sp/4);const am=Math.min(1,sp/3.5);p.fl=1-(1-Math.abs(Math.cos(p.tl)))*am*.7;}});   // кувыркается в полёте, на земле — ровно
  if(!named||build){
   // куски твёрдые: падают ДРУГ НА ДРУГА и скатываются вбок, а не проходят насквозь
   for(let it=0;it<3;it++)for(let i=0;i<pieces.length;i++)for(let j=i+1;j<pieces.length;j++){const A=pieces[i],B=pieces[j];if(!live(A)||!live(B))continue;
@@ -438,7 +469,8 @@ function drawScene(now){const S=lv.scene;if(!lv.img)return;const k=R*O.s,u=S.u||
  const pl=lv.parts[0],b=.5+.5*Math.sin(now/260),pz=1+.04*b;ctx.beginPath();pl.forEach((q,i)=>i?ctx.lineTo(q[0]*pz,q[1]*pz):ctx.moveTo(q[0]*pz,q[1]*pz));ctx.closePath();ctx.lineJoin='round';
  ctx.strokeStyle=`rgba(255,255,255,${.75+.25*b})`;ctx.lineWidth=(10+4*b)/k;ctx.stroke();
  ctx.strokeStyle=S.lc||'#ff5a1f';ctx.lineWidth=(4.5+1.5*b)/k;ctx.stroke();ctx.restore();}
-function drawPiece(p,whole){const pts=wpoly(p);
+function drawPiece(p,whole){const f=(whole||p.home||p.held||p.anim||(drag&&drag.p===p))?1:(p.fl||1);if(f<.995){ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.a);ctx.scale(f,1);ctx.rotate(-p.a);ctx.translate(-p.x,-p.y);drawPiece0(p,whole);path(wpoly(p));ctx.fillStyle=`rgba(0,0,0,${(1-f)*.45})`;ctx.fill();ctx.restore();return;}drawPiece0(p,whole);}
+function drawPiece0(p,whole){const pts=wpoly(p);
  if(lv.img){ctx.save();if(!(lv.free&&whole)){path(pts);ctx.clip();}ctx.translate(p.x,p.y);ctx.rotate(p.a-(p.oa||0));ctx.scale(R*p.s,R*p.s);const[bx,by,bw,bh]=lv.bb;ctx.drawImage(lv.img,bx-p.hc[0],by-p.hc[1],bw,bh);ctx.restore();}
  else{path(pts);ctx.fillStyle=(whole&&!lv.pcols)?lv.col:p.col;ctx.fill();if(whole){ctx.strokeStyle=ctx.fillStyle;ctx.lineWidth=1.5;ctx.stroke();}}  /* целый — без тонких швов */
  if(!whole){ /* целый предмет — без линий разреза */path(pts);ctx.strokeStyle=whole?'rgba(255,255,255,.55)':'#fff';ctx.lineWidth=whole?2:4;ctx.lineJoin='round';ctx.stroke();}}
@@ -685,6 +717,7 @@ function frame0(now){ctx.clearRect(0,0,W,H);drawFon();
  if(ghost)drawGhost(now);
  ctx.restore();
  if(phase==='fall'&&now-ph0>FALL+2500){const b=Math.abs(Math.sin(now/350));ctx.globalAlpha=.55*b;ctx.beginPath();ctx.arc(O.x,O.y,R*.18+b*R*.14,0,7);ctx.strokeStyle='#fff';ctx.lineWidth=7;ctx.stroke();ctx.globalAlpha=1;}
+ drawShards();
  parts.forEach(c=>{c.life-=c.ring?.03:.008;ctx.globalAlpha=Math.max(0,c.life);
   if(c.ring){c.r+=R*.06;ctx.beginPath();ctx.arc(c.x,c.y,c.r,0,7);ctx.strokeStyle='#fff';ctx.lineWidth=10*c.life;ctx.stroke();}
   else{c.x+=c.vx;c.y+=c.vy;c.vx*=.985;c.vy=c.vy*.985+(c.g||.06);ctx.fillStyle=c.c;if(c.sq){ctx.fillRect(c.x-c.r,c.y-c.r,c.r*2,c.r*1.6);}else if(c.drop){ctx.beginPath();ctx.ellipse(c.x,c.y,c.r*.8,c.r*1.2,Math.atan2(c.vy,c.vx)+1.57,0,7);ctx.fill();}else if(c.star)star(c.x,c.y,c.r*1.4);else{ctx.beginPath();ctx.arc(c.x,c.y,c.r,0,7);ctx.fill();}}});
@@ -694,7 +727,7 @@ function frame0(now){ctx.clearRect(0,0,W,H);drawFon();
  // номер ступени — видно только взрослому после переключения
  if(now-stageFlash<1500){ctx.globalAlpha=1-(now-stageFlash)/1500;ctx.fillStyle='#333';ctx.font='bold 40px sans-serif';ctx.fillText(flashTxt||String(stage+1),24,60);ctx.globalAlpha=1;}
  requestAnimationFrame(frame);}
-window._phr=()=>{const o=[];LV.forEach(l=>{o.push(['forma_'+l.key,FORMA[l.key]||l.obj]);if(l.end)o.push(['konec_'+l.key,l.end]);if(l.sob)o.push(['sobral_'+l.key,l.sob]);if(l.pc)o.push(l.pc);});o.push(...NUM,...PRAISE);return o;};window._ic=()=>PANEL_IC.map(c=>[c.sg,c.i,Math.round(c.cx),Math.round(c.cy),c.on]);window._buf=k=>getBuf(k).then(b=>Math.round(b.duration*10)/10);window._vk=()=>vkey();window._g=()=>[flashTxt,plan.join(','),lv.key];window._m=()=>({m:MAST,plan,pi});window._key=k=>{plan[pi]=k;start();};window._go=(st,k)=>{setStage(st);pi=k||0;start();};window._t=()=>({held:pieces.filter(q=>q.held).length,phase,stage,pi,p:pieces.filter(q=>!q.home&&!q.anim).map(q=>[q.x,q.y]),h:pieces.filter(q=>!q.home).map(q=>[CX+q.sc[0]*R,CY+q.sc[1]*R])});
+window._phr=()=>{const o=[];LV.forEach(l=>{o.push(['forma_'+l.key,FORMA[l.key]||l.obj]);if(l.end)o.push(['konec_'+l.key,l.end]);if(l.sob)o.push(['sobral_'+l.key,l.sob]);if(l.pc)o.push(l.pc);});o.push(...NUM,...PRAISE);return o;};window._ic=()=>PANEL_IC.map(c=>[c.sg,c.i,Math.round(c.cx),Math.round(c.cy),c.on]);window._o=()=>[O.x,O.y,phase];window._buf=k=>getBuf(k).then(b=>Math.round(b.duration*10)/10);window._vk=()=>vkey();window._g=()=>[flashTxt,plan.join(','),lv.key];window._m=()=>({m:MAST,plan,pi});window._key=k=>{plan[pi]=k;start();};window._go=(st,k)=>{setStage(st);pi=k||0;start();};window._t=()=>({held:pieces.filter(q=>q.held).length,phase,stage,pi,p:pieces.filter(q=>!q.home&&!q.anim).map(q=>[q.x,q.y]),h:pieces.filter(q=>!q.home).map(q=>[CX+q.sc[0]*R,CY+q.sc[1]*R])});
 makePlan();resize();start();requestAnimationFrame(frame);
 }
 
